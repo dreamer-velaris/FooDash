@@ -1,0 +1,27 @@
+{
+  "folders": [
+    { "name": "FooDash Root",     "path": "." },
+    { "name": "Backend",          "path": "backend" },
+    { "name": "Frontend",         "path": "frontend" }
+  ],
+  "settings": {
+    "editor.formatOnSave": true,
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "emmet.includeLanguages": { "javascript": "javascriptreact" },
+    "terminal.integrated.env.windows": {
+      "PATH": "${env:PATH};C:\\Program Files\\PostgreSQL\\16\\bin"
+    },
+    "terminal.integrated.env.osx": {
+      "PATH": "${env:PATH}:/usr/local/opt/postgresql@16/bin"
+    }
+  },
+  "extensions": {
+    "recommendations": [
+      "esbenp.prettier-vscode",
+      "dbaeumer.vscode-eslint",
+      "bradlc.vscode-tailwindcss",
+      "Prisma.prisma",
+      "ckolkman.vscode-postgres"
+    ]
+  }
+}
