@@ -32,7 +32,11 @@ export default function CartDrawer({ open, onClose }) {
       {open && <div className="fixed inset-0 bg-black/40 z-50 backdrop-blur-sm" onClick={onClose} />}
 
       {/* Drawer */}
-      <div className={`fixed top-0 right-0 h-full w-full sm:w-96 bg-white z-50 shadow-2xl flex flex-col transition-transform duration-300 ${open ? 'translate-x-0' : 'translate-x-full'}`}>
+      {/* 🌟 TOUR TARGET: Attached data-tour="cart-drawer-view" to the main sliding pane wrapper */}
+      <div 
+        data-tour="cart-drawer-view"
+        className={`fixed top-0 right-0 h-full w-full sm:w-96 bg-white z-50 shadow-2xl flex flex-col transition-transform duration-300 ${open ? 'translate-x-0' : 'translate-x-full'}`}
+      >
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
           <div>
@@ -65,7 +69,6 @@ export default function CartDrawer({ open, onClose }) {
           ) : (
             <div className="space-y-3">
               {items.map((item) => {
-                // 🟢 FIX 1: Use the store's generated _customKey as the unique row identifier
                 const rowKey = item._customKey || item.id;
                 const customSelections = item.customizations || [];
 
@@ -74,7 +77,7 @@ export default function CartDrawer({ open, onClose }) {
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold text-gray-900 text-sm truncate">{item.name}</p>
                       
-                      {/* 🟢 RENDER CUSTOMIZATIONS LIST */}
+                      {/* RENDER CUSTOMIZATIONS LIST */}
                       {Array.isArray(customSelections) && customSelections.length > 0 && (
                         <div className="mt-1 space-y-0.5 pl-1 border-l border-gray-200">
                           {customSelections.map((c, idx) => (
@@ -96,7 +99,6 @@ export default function CartDrawer({ open, onClose }) {
                     </div>
 
                     <div className="flex items-center gap-2 self-center">
-                      {/* 🟢 FIX 2: Pass rowKey (_customKey) so store can map the target entry out */}
                       <button
                         onClick={() => removeItem(item.id, item._customKey)}
                         className="w-7 h-7 bg-white border border-gray-200 rounded-lg flex items-center justify-center text-gray-600 hover:border-brand-400 transition-colors"
@@ -106,7 +108,6 @@ export default function CartDrawer({ open, onClose }) {
                       
                       <span className="font-bold text-gray-900 w-5 text-center text-sm">{item.quantity}</span>
                       
-                      {/* 🟢 FIX 3: Retain option selections when increasing count via drawer */}
                       <button
                         onClick={() => addItem(item, customSelections, 1, restaurantId || restaurant?.id, restaurantName || restaurant?.name, safeDeliveryFee)}
                         className="w-7 h-7 bg-brand-500 rounded-lg flex items-center justify-center text-white hover:bg-brand-600 transition-colors"
@@ -141,7 +142,12 @@ export default function CartDrawer({ open, onClose }) {
                 <span>Total</span><span>₹{total.toFixed(2)}</span>
               </div>
             </div>
-            <button onClick={handleCheckout} className="btn-primary w-full text-center">
+            {/* 🌟 TOUR TARGET: Added data-tour="cart-go-to-checkout" to the final routing button wrapper */}
+            <button 
+              data-tour="cart-go-to-checkout"
+              onClick={handleCheckout} 
+              className="btn-primary w-full text-center"
+            >
               Proceed to Checkout
             </button>
           </div>

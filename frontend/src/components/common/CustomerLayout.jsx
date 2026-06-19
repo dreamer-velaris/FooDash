@@ -58,7 +58,10 @@ export default function CustomerLayout() {
                   <Link to="/orders" className="text-sm font-medium text-gray-600 hover:text-brand-500 px-3 py-2 rounded-lg transition-colors">
                     Orders
                   </Link>
+                  
+                  {/* 🌟 DESKTOP CART ACTION: Added data-tour hook here */}
                   <button
+                    data-tour="view-cart-bar"
                     onClick={() => setCartOpen(true)}
                     className="relative p-2 text-gray-600 hover:text-brand-500 hover:bg-brand-50 rounded-lg transition-colors"
                   >
@@ -101,8 +104,12 @@ export default function CustomerLayout() {
             {/* Mobile View: Actions and Toggles */}
             <div className="flex items-center gap-2 md:hidden">
               {isAuthenticated && (
-                /* FIXED: Connected Mobile Shopping Cart to open the drawer */
-                <button onClick={() => setCartOpen(true)} className="relative p-2 text-gray-600">
+                /* 🌟 MOBILE CART ACTION: Also added data-tour backup fallback hook here */
+                <button 
+                  data-tour="view-cart-bar"
+                  onClick={() => setCartOpen(true)} 
+                  className="relative p-2 text-gray-600"
+                >
                   <ShoppingCart size={20} />
                   {itemCount > 0 && (
                     <span className="absolute -top-1 -right-1 w-5 h-5 bg-brand-500 text-white text-xs font-bold rounded-full flex items-center justify-center">

@@ -6,7 +6,7 @@ import { restaurantAPI } from '../../api';
 import useUserLocation from '../../hooks/useUserLocation';
 import LocationPicker from '../../components/common/LocationPicker';
 
-function RestaurantCard({ r }) {
+function RestaurantCard({ r, isFirst }) { // 🌟 Prop received
   // Graceful fallback image handler if cover_url is missing or breaks
   const globalPlaceholder = 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=500&auto=format&fit=crop&q=60';
   const [imgSrc, setImgSrc] = useState(r.cover_url || globalPlaceholder);
@@ -25,6 +25,7 @@ function RestaurantCard({ r }) {
   return (
     <Link 
       to={`/restaurants/${r.id}`}
+      {...(isFirst ? { 'data-tour': 'first-restaurant-card' } : {})} // 🌟 TARGET 5: Element hook for the tour layout
       className="card p-4 flex items-center gap-4 hover:shadow-md transition-shadow group bg-white border border-gray-100 rounded-2xl"
     >
       <div className="w-20 h-20 bg-gray-100 rounded-xl overflow-hidden flex-shrink-0 relative">
@@ -87,23 +88,23 @@ export default function RestaurantList() {
   }, [location]);
 
   const { data, isLoading } = useQuery(
-  ['restaurant-list', search, sort, location?.lat, location?.lng, location?.city],
-  () => restaurantAPI.getAll({
-    search: search || undefined,
-    sort,
-    limit: 40,
-    city: location?.city || undefined, // 🎯 Added this line
-    ...(location?.lat && location?.lng
-      ? { lat: location.lat, lng: location.lng, radius: 30 }
-      : {}
-    ),
-  }),
-  { 
-    select: (res) => res?.data?.data, 
-    keepPreviousData: true,
-    staleTime: 30000 
-  }
-);
+    ['restaurant-list', search, sort, location?.lat, location?.lng, location?.city],
+    () => restaurantAPI.getAll({
+      search: search || undefined,
+      sort,
+      limit: 40,
+      city: location?.city || undefined,
+      ...(location?.lat && location?.lng
+        ? { lat: location.lat, lng: location.lng, radius: 30 }
+        : {}
+      ),
+    }),
+    { 
+      select: (res) => res?.data?.data, 
+      keepPreviousData: true,
+      staleTime: 30000 
+    }
+  );
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -166,7 +167,9 @@ export default function RestaurantList() {
           ? Array.from({ length: 6 }).map((_, i) => (
               <div key={i} className="skeleton h-28 rounded-2xl animate-pulse bg-gray-100 border border-gray-50" />
             ))
-          : restaurants.map((r) => <RestaurantCard key={r.id} r={r}/>)
+          : restaurants.map((r, idx) => (
+              <RestaurantCard key={r.id} r={r} isFirst={idx === 0} /> // 🌟 Updated to forward index
+            ))
         }
         
         {!isLoading && !restaurants.length && (

@@ -213,13 +213,10 @@ function CheckoutForm({
       return;
     }
 
-    // 🎯 FIXED: Reverted exactly back to the old working items structural shape
     const formattedItems = items.map(i => ({
       menu_item_id: String(i.id || i.menu_item_id || '').trim(),
       quantity:     parseInt(i.quantity, 10) || 1,
-      // Pass down your customizations data structure
       customizations: i.customizations || [],
-      // Pass down the actual true computed single-unit price (base price + modifications)
       price:        Number((Number(i.subtotal) / Number(i.quantity)) || i.price || 0),
       subtotal:     Number(i.subtotal || Number(i.price) * Number(i.quantity))
     }));
@@ -231,10 +228,7 @@ function CheckoutForm({
       }
     }
 
-    // Parse values safely out of the map geocoding metadata node
     const addrData = pinnedLocation.rawComponents || {};
-    
-    // Fallback extraction tree for missing API keys
     const calculatedRoad = addrData.road || addrData.suburb || addrData.neighbourhood || addrData.amenity || 'Pinned Location';
     const finalAddressLine1 = aptSuite.trim() ? `${aptSuite.trim()}, ${calculatedRoad}` : calculatedRoad;
     const finalCity = addrData.city || addrData.town || addrData.village || addrData.county || 'New Delhi';
@@ -243,15 +237,14 @@ function CheckoutForm({
     const safeLat = pinnedLocation?.lat ? Number(pinnedLocation.lat) : Number(restaurantLat);
     const safeLng = pinnedLocation?.lng ? Number(pinnedLocation.lng) : (Number(restaurantLng) + 0.004);
 
-    // 🎯 FIXED: Structures the nested object without turning it into a flat string stringify layer
     const deliveryAddress = {
       address_line1: String(finalAddressLine1).substring(0, 255).trim(),
       address_line2: String(pinnedLocation.address || '').substring(0, 255).trim(),
       city:          String(finalCity).trim(),
       state:         String(finalState).trim(),
       postal_code:   String(finalPostalCode).replace(/\s+/g, '').trim(),
-      latitude:      safeLat, // 👈 Added this
-      longitude:     safeLng, // 👈 Added this
+      latitude:      safeLat,
+      longitude:     safeLng,
     };
 
     setLoading(true);
@@ -320,7 +313,8 @@ function CheckoutForm({
   return (
     <form onSubmit={handleSubmitOrder} className="space-y-6">
       {/* ── Map Card ─────────────────────────────────────────────────────────── */}
-      <div className="card p-6">
+      {/* 🌟 TOUR TARGET: Added data-tour="checkout-map" onto the main map card panel wrapper */}
+      <div data-tour="checkout-map" className="card p-6">
         <h3 className="font-bold text-gray-900 flex items-center gap-2 mb-4">
           <Map size={18} className="text-brand-500" /> Confirm Delivery Location
         </h3>
@@ -391,8 +385,9 @@ function CheckoutForm({
       </div>
 
       {/* ── Loyalty redemption ────────────────────────────────────────────── */}
+      {/* 🌟 TOUR TARGET: Added data-tour="loyalty-points-section" onto the conditionally rendered purple loyalty module */}
       {loyalty?.balance > 0 && (
-        <div className="card p-6 border border-purple-100 bg-gradient-to-r from-purple-50/50 to-white">
+        <div data-tour="loyalty-points-section" className="card p-6 border border-purple-100 bg-gradient-to-r from-purple-50/50 to-white">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-semibold text-purple-950">Redeem Loyalty Points</p>
@@ -416,11 +411,12 @@ function CheckoutForm({
       )}
 
       {/* ── Payment method ────────────────────────────────────────────────── */}
-      <div className="card p-6">
+      {/* 🌟 TOUR TARGET: Added data-tour="payment-methods-box" to control user interaction instructions */}
+      <div data-tour="payment-methods-box" className="card p-6">
         <h3 className="font-bold text-gray-900 mb-4">Payment Method</h3>
         <div className="space-y-3">
           {[
-            { value: 'cod',  label: '💵 Cash on Delivery' },
+            { value: 'cod',   label: '💵 Cash on Delivery' },
             { value: 'card', label: '💳 Credit / Debit Card' },
           ].map(pm => (
             <label
@@ -447,6 +443,7 @@ function CheckoutForm({
       <button
         type="submit"
         disabled={loading}
+        data-tour="place-order-button" // 👈 Added anchor target link here
         className="btn-primary w-full flex items-center justify-center gap-2 py-4 text-base shadow-lg shadow-orange-200"
       >
         {loading ? (
@@ -536,7 +533,8 @@ export default function Checkout() {
           />
         </div>
 
-        <div className="lg:w-80">
+        {/* 🌟 TOUR TARGET: Added data-tour="checkout-summary-bill" to highlight final item pricing breakdown */}
+        <div data-tour="checkout-summary-bill" className="lg:w-80">
           <div className="card p-6 sticky top-24 shadow-sm">
             <h3 className="font-bold text-gray-900 mb-1">Order Summary</h3>
             <p className="text-sm text-gray-500 mb-4">{restaurant?.name || 'Restaurant'}</p>

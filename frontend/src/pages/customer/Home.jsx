@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from 'react-query';
-import { Search, ChevronRight, Star, Clock, Bike, Flame, MapPin, Navigation } from 'lucide-react';
+import { Search, ChevronRight, Star, Clock, Bike, Flame, MapPin, Navigation, HelpCircle } from 'lucide-react'; // 🌟 Added HelpCircle icon
 import { restaurantAPI } from '../../api';
 import useUserLocation from '../../hooks/useUserLocation';
 import LocationPicker from '../../components/common/LocationPicker';
 
 // Mapping cuisine values to vibrant stock photos
 const CUISINE_IMAGES = {
-  '': 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=1000&auto=format&fit=crop&q=80',
+   '': 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=1000&auto=format&fit=crop&q=80',
   'Indian': 'https://images.unsplash.com/photo-1585938338392-50a59220d87a?w=1000&auto=format&fit=crop&q=80',
   'Pizza': 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=1000&auto=format&fit=crop&q=80',
   'Biryani': 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=1000&auto=format&fit=crop&q=80',
@@ -23,7 +23,7 @@ const CUISINE_IMAGES = {
 };
 
 const CUISINE_FILTERS = [
-  { label: '🍽️ All',         value: '' },
+  { label: '🍽️ All',      value: '' },
   { label: '🍛 Indian',      value: 'Indian' },
   { label: '🍕 Pizza',       value: 'Pizza' },
   { label: '🍚 Biryani',     value: 'Biryani' },
@@ -37,7 +37,7 @@ const CUISINE_FILTERS = [
   { label: '🌮 Continental', value: 'Continental' },
 ];
 
-function RestaurantCard({ r }) {
+function RestaurantCard({ r, isFirst }) {
   const fallbackPlaceholder = 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=500&auto=format&fit=crop&q=60';
 
   const distanceText = r.distance_km != null
@@ -47,13 +47,16 @@ function RestaurantCard({ r }) {
     : null;
 
   return (
-    <Link to={`/restaurants/${r.id}`} className="bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-all group cursor-pointer overflow-hidden block">
+    <Link 
+      to={`/restaurants/${r.id}`} 
+      {...(isFirst ? { 'data-tour': 'first-restaurant-card' } : {})} // 🌟 TARGET 5: Target point hook for first restaurant select routing
+      className="bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-all group cursor-pointer overflow-hidden block"
+    >
       <div className="relative h-44 bg-gray-100 overflow-hidden">
         <img
           src={r.cover_url || fallbackPlaceholder}
           alt={r.name}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-          /* FIXED: Inline fallback DOM handler to prevent local state sync bugs on map-lists */
           onError={(e) => { e.currentTarget.src = fallbackPlaceholder; }} 
           loading="lazy"
         />
@@ -126,7 +129,6 @@ export default function Home() {
     ...(location?.lat && location?.lng ? { lat: location.lat, lng: location.lng, radius: 25 } : {}),
   };
 
-  // FIXED: Destructured primitive location variables to avoid object-reference re-fetch loops
   const { data, isLoading } = useQuery(
     ['restaurants', activeCuisine, location?.lat, location?.lng, location?.city],
     () => restaurantAPI.getAll(queryParams),
@@ -140,7 +142,6 @@ export default function Home() {
     }
   );
 
-  // FIXED: Destructured primitive location variables here as well
   const { data: featured } = useQuery(
     ['featured', location?.lat, location?.lng, location?.city],
     () => restaurantAPI.getAll({
@@ -163,6 +164,14 @@ export default function Home() {
     if (search.trim()) navigate(`/restaurants?search=${encodeURIComponent(search.trim())}`);
   };
 
+  // Explicit manual execution function to clear state and call global hook container
+  const handleStartTourManual = () => {
+    localStorage.removeItem('foodash_demo_seen');
+    if (window.startFooDashDemoOnDemand) {
+      window.startFooDashDemoOnDemand();
+    }
+  };
+
   const restaurants = data?.restaurants || [];
   const locationUsed = data?.location_used;
 
@@ -181,15 +190,28 @@ export default function Home() {
         </div>
 
         <div className="relative z-10 max-w-lg px-6 py-10 sm:px-8 sm:py-12 text-left">
-          <div className="flex items-center gap-2 text-orange-100 text-sm font-medium mb-3">
-            <Flame size={16} className="animate-bounce text-orange-300" /> Hot deals available now
+          <div className="flex items-center gap-3 mb-3 flex-wrap">
+            <div className="flex items-center gap-2 text-orange-100 text-sm font-medium">
+              <Flame size={16} className="animate-bounce text-orange-300" /> Hot deals available now
+            </div>
+            {/* 🌟 ON DEMAND ACTION LINK ELEMENT */}
+            <button
+              onClick={handleStartTourManual}
+              className="flex items-center gap-1 text-xs font-semibold bg-white/20 text-white hover:bg-white/30 backdrop-blur-sm px-2 py-1 rounded-full border border-white/10 transition-all cursor-pointer"
+            >
+              <HelpCircle size={12} /> Take a Tour 👋
+            </button>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-white leading-tight">
+          
+          <h1 data-tour="logo" className="text-3xl sm:text-4xl font-extrabold text-white leading-tight">
             Food delivered<br />to your door 🚀
           </h1>
 
           <div className="flex items-center gap-3 mt-4 mb-5 flex-wrap">
-            <LocationPicker />
+            {/* 🌟 TARGET 2: Wrap Picker component layer block identifier */}
+            <div data-tour="location-picker" className="inline-block">
+              <LocationPicker />
+            </div>
             {location?.source === 'ip' && (
               <button
                 onClick={requestGPS}
@@ -201,7 +223,8 @@ export default function Home() {
             )}
           </div>
 
-          <form onSubmit={handleSearch} className="flex gap-2 sm:flex-row flex-col">
+          {/* 🌟 TARGET 3: Explicit search bar capture target container hook */}
+          <form onSubmit={handleSearch} data-tour="search-bar" className="flex gap-2 sm:flex-row flex-col">
             <div className="relative flex-1">
               <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
@@ -252,7 +275,8 @@ export default function Home() {
       )}
 
       {/* Filter Row */}
-      <div className="flex gap-2 mt-6 overflow-x-auto pb-2 scrollbar-none">
+      {/* 🌟 TARGET 4: Target hook for cuisine selectors filter bar row container */}
+      <div data-tour="cuisine-filters" className="flex gap-2 mt-6 overflow-x-auto pb-2 scrollbar-none">
         {CUISINE_FILTERS.map((c) => (
           <button
             key={c.value}
@@ -281,7 +305,9 @@ export default function Home() {
             </Link>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {featured.map((r) => <RestaurantCard key={r.id} r={r}/>)}
+            {featured.map((r, idx) => (
+              <RestaurantCard key={r.id} r={r} isFirst={idx === 0} />
+            ))}
           </div>
         </section>
       )}
@@ -303,7 +329,10 @@ export default function Home() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {isLoading
             ? Array.from({ length: 8 }).map((_, i) => <SkeletonCard key={i}/>)
-            : restaurants.map((r) => <RestaurantCard key={r.id} r={r}/>)
+            : restaurants.map((r, idx) => (
+                // If there's no featured list, pass down the identifier to the first item of this grid
+                <RestaurantCard key={r.id} r={r} isFirst={(!featured || featured.length === 0) && idx === 0} />
+              ))
           }
         </div>
 

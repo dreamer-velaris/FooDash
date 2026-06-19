@@ -1,12 +1,12 @@
-//App.jsx
 import { useEffect } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
-import { Toaster } from 'react-hot-toast'; // 🛠️ ADDED: Required wrapper context for toast notifications to show
+import { Toaster } from 'react-hot-toast'; 
 import useAuthStore from './store/authStore';
-import useSocket from './hooks/useSocket'; // ✅ Correct path for App.jsx
+import useSocket from './hooks/useSocket'; 
 
 // Global Background Listening Components
-import NotificationListener from './components/common/NotificationListener'; // 🛠️ ADDED: Listen for the backend OTP alerts globally
+import NotificationListener from './components/common/NotificationListener'; 
+import DemoTour from './components/common/DemoTour'; // 🌟 ADDED: Pure React interactive walkthrough tracker
 
 // Layouts
 import CustomerLayout from './components/common/CustomerLayout';
@@ -17,8 +17,6 @@ import AdminLayout from './components/common/AdminLayout';
 // Auth pages
 import Login from './pages/Login';
 import Register        from './pages/Register';
-//import ForgotPassword from './pages/ForgotPassword';
-//import ResetPassword  from './pages/ResetPassword';
 
 // Customer pages
 import Home from './pages/customer/Home';
@@ -43,7 +41,6 @@ import CreateRestaurant      from './pages/restaurant/CreateRestaurant';
 // Driver pages
 import DriverDashboard from './pages/driver/DriverDashboard';
 import DriverDeliveries from './pages/driver/DriverDeliveries';
-import DriverEarnings from './pages/driver/DriverEarnings';
 
 // Admin pages
 import AdminDashboard from './pages/admin/Dashboard';
@@ -86,14 +83,13 @@ export default function App() {
     <>
       {/* 🛠️ Global Background Listeners & Display Containers */}
       <NotificationListener />
+      <DemoTour /> {/* 🌟 PLACED HERE: Runs alongside the main layout to manage steps asynchronously */}
       <Toaster position="top-right" reverseOrder={false} />
 
       <Routes>
         {/* Public auth routes */}
         <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
         <Route path="/register"         element={<PublicRoute><Register /></PublicRoute>} />
-        {/* <Route path="/forgot-password" element={<PublicRoute><ForgotPassword /></PublicRoute>} /> */}
-        {/* <Route path="/reset-password"  element={<ResetPassword />} /> */}
 
         {/* Customer routes */}
         <Route path="/" element={<CustomerLayout />}>

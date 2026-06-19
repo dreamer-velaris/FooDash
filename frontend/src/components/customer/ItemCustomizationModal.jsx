@@ -137,7 +137,11 @@ export default function ItemCustomizationModal({ item, onClose, onConfirm }) {
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
 
       {/* Sheet */}
-      <div className="relative bg-white w-full sm:max-w-lg sm:rounded-2xl rounded-t-2xl max-h-[90vh] flex flex-col shadow-2xl">
+      {/* 🌟 FIXED: Added target attribute data-tour="customization-modal-sheet" so it is fully unblocked */}
+      <div 
+        data-tour="customization-modal-sheet"
+        className="relative bg-white w-full sm:max-w-lg sm:rounded-2xl rounded-t-2xl max-h-[90vh] flex flex-col shadow-2xl"
+      >
 
         {/* Header */}
         <div className="flex items-start justify-between p-5 border-b border-gray-100">
@@ -156,7 +160,7 @@ export default function ItemCustomizationModal({ item, onClose, onConfirm }) {
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 flex-shrink-0"
+            className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 flex-shrink-0 cursor-pointer"
           >
             <X size={16} />
           </button>
@@ -207,7 +211,7 @@ export default function ItemCustomizationModal({ item, onClose, onConfirm }) {
                               ? handleSingle(group.id, option.id)
                               : handleMultiple(group, option.id)
                           }
-                          className={`w-full flex items-center justify-between p-3 rounded-xl border-2 transition-all text-left ${
+                          className={`w-full flex items-center justify-between p-3 rounded-xl border-2 transition-all text-left cursor-pointer ${
                             isSelected
                               ? 'border-green-500 bg-green-50'
                               : 'border-gray-100 bg-gray-50 hover:border-gray-200'
@@ -255,7 +259,7 @@ export default function ItemCustomizationModal({ item, onClose, onConfirm }) {
           <div className="flex items-center gap-2 bg-gray-100 rounded-xl p-1">
             <button
               onClick={() => setQuantity(q => Math.max(1, q - 1))}
-              className="w-8 h-8 flex items-center justify-center rounded-lg bg-white shadow-sm hover:bg-gray-50 disabled:opacity-40"
+              className="w-8 h-8 flex items-center justify-center rounded-lg bg-white shadow-sm hover:bg-gray-50 disabled:opacity-40 cursor-pointer"
               disabled={quantity === 1}
             >
               <Minus size={14} />
@@ -263,7 +267,7 @@ export default function ItemCustomizationModal({ item, onClose, onConfirm }) {
             <span className="w-6 text-center font-bold text-gray-900 text-sm">{quantity}</span>
             <button
               onClick={() => setQuantity(q => q + 1)}
-              className="w-8 h-8 flex items-center justify-center rounded-lg bg-white shadow-sm hover:bg-gray-50"
+              className="w-8 h-8 flex items-center justify-center rounded-lg bg-white shadow-sm hover:bg-gray-50 cursor-pointer"
             >
               <Plus size={14} />
             </button>
@@ -271,7 +275,8 @@ export default function ItemCustomizationModal({ item, onClose, onConfirm }) {
 
           <button
             onClick={handleConfirm}
-            className="flex-1 btn-primary py-3 flex items-center justify-center gap-2 text-sm font-semibold"
+            data-tour="modal-confirm-add"
+            className="flex-1 btn-primary py-3 flex items-center justify-center gap-2 text-sm font-semibold cursor-pointer"
           >
             <ShoppingBag size={16} />
             Add to Cart — ₹{totalPrice.toFixed(0)}

@@ -17,7 +17,7 @@ function MenuItem({ item, restaurantId, restaurantName, deliveryFee, onCustomiza
   const { isAuthenticated } = useAuthStore();
   const navigate = useNavigate();
 
-  // EXACT RESTORED LOGIC: Track if this base item (or its customized variant) is in the cart
+  // Track if this base item (or its customized variant) is in the cart
   const cartItem = items.find(
     (i) => i.id === item.id || i.id === `${item.id}-${items.find(cartI => cartI.name.startsWith(item.name))?.variantSize}`
   );
@@ -33,7 +33,6 @@ function MenuItem({ item, restaurantId, restaurantName, deliveryFee, onCustomiza
   };
 
   const handleRemove = () => {
-    // EXACT RESTORED LOGIC: Falls back seamlessly to generic card references
     const targetedId = items.find(i => i.id.toString().startsWith(item.id.toString()))?.id || item.id;
     if (targetedId) useCartStore.getState().removeItem(targetedId);
   };
@@ -58,8 +57,10 @@ function MenuItem({ item, restaurantId, restaurantName, deliveryFee, onCustomiza
             {item.prep_time && <span className="text-xs text-gray-400 flex items-center gap-1"><Clock size={11} />{item.prep_time} min</span>}
           </div>
           
-          {/* STEP 10: Price Comparison Row inside card */}
-          <PriceComparisonRow itemId={item.id} ourPrice={item.price} />
+          <div className="tour-item-price-row">
+            {/* STEP 10: Price Comparison Row inside card */}
+            <PriceComparisonRow itemId={item.id} ourPrice={item.price} />
+          </div>
         </div>
       </div>
 
@@ -78,9 +79,11 @@ function MenuItem({ item, restaurantId, restaurantName, deliveryFee, onCustomiza
             <button onClick={handleAddClick} className="text-white hover:text-orange-200"><Plus size={14} /></button>
           </div>
         ) : (
+          /* 🌟 FIXED: Added target attribute data-tour="first-menu-item-add" */
           <button
             onClick={handleAddClick}
-            className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-white border-2 border-brand-500 text-brand-500 rounded-full w-8 h-8 flex items-center justify-center font-bold shadow-lg hover:bg-brand-500 hover:text-white transition-all z-10"
+            data-tour="first-menu-item-add"
+            className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-white border-2 border-brand-500 text-brand-500 rounded-full w-8 h-8 flex items-center justify-center font-bold shadow-lg hover:bg-brand-500 hover:text-white transition-all z-10 tour-add-btn cursor-pointer"
           >
             <Plus size={16} />
           </button>
@@ -111,10 +114,8 @@ export default function RestaurantDetail() {
     { select: (res) => res.data.data, onSuccess: (d) => setActiveCategory(d.menu?.[0]?.id) }
   );
 
-  // ── UPDATED HANDLE ACTION WITHIN RESTAURANTDETAIL.JSX ──────────────────────────
   const handleAddItem = async (item) => {
     try {
-      // 📍 Maps raw DB layout properties safely to the Zustand store contract
       const fullRestaurantContext = {
         id: restaurant.id,
         name: restaurant.name,
@@ -184,7 +185,7 @@ export default function RestaurantDetail() {
           <h1 className="text-2xl font-extrabold text-gray-900">{restaurant.name}</h1>
           
           {/* STEP 10: Price Comparison Badge under Title */}
-          <div className="mt-1">
+          <div className="mt-1" id="tour-restaurant-badge">
             <PriceComparisonBadge restaurantId={restaurant.id} />
           </div>
 
@@ -206,13 +207,13 @@ export default function RestaurantDetail() {
       <div className="mt-8 flex gap-6">
         {/* Category sidebar */}
         {menu?.length > 1 && (
-          <div className="hidden md:block w-40 flex-shrink-0">
+          <div className="hidden md:block w-40 flex-shrink-0" id="tour-menu-sidebar">
             <div className="sticky top-24 space-y-1">
               {menu.map((cat) => cat.items.length > 0 && (
                 <button
                   key={cat.id}
                   onClick={() => setActiveCategory(cat.id)}
-                  className={`w-full text-left px-3 py-2 rounded-lg text-sm font-medium transition-all ${
+                  className={`w-full text-left px-3 py-2 rounded-lg text-sm font-medium transition-all cursor-pointer ${
                     activeCategory === cat.id ? 'bg-brand-50 text-brand-600' : 'text-gray-600 hover:bg-gray-50'
                   }`}
                 >
@@ -256,10 +257,15 @@ export default function RestaurantDetail() {
 
       {/* Floating cart bar */}
       {cartCount > 0 && cartRestaurantId === restaurant.id && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50">
+        /* 🌟 FIXED: Added target attribute data-tour="view-cart-bar" */
+        <div 
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50" 
+          id="tour-floating-cart"
+          data-tour="view-cart-bar"
+        >
           <button
             onClick={() => navigate('/checkout')}
-            className="flex items-center gap-4 bg-brand-500 text-white px-6 py-4 rounded-2xl shadow-2xl shadow-brand-300 hover:bg-brand-600 transition-all"
+            className="flex items-center gap-4 bg-brand-500 text-white px-6 py-4 rounded-2xl shadow-2xl shadow-brand-300 hover:bg-brand-600 transition-all cursor-pointer"
           >
             <div className="bg-brand-600 rounded-xl w-8 h-8 flex items-center justify-center font-bold text-sm">
               {cartCount}

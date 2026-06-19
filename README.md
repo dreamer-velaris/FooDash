@@ -58,12 +58,13 @@ foodash/
     │   ├── api/index.js       # Axios client + all API calls
     │   ├── store/
     │   │   ├── authStore.js   # Zustand auth state
+    |   |   |--demoTourStore.js  # Zustand demo tour state
     │   │   └── cartStore.js   # Zustand cart (persisted)
     │   ├── hooks/
     |   |   ├── useUserLocation.js  # Get user location with Geolocation API
     │   │   └── useSocket.js   # Global socket.io hook
     │   ├── components/
-    │   │   ├── common/        # AdminLayout.jsx, AvatarUpload.jsx,CustomerLayout.jsx,DriverLayout.jsx,ImageLayout.jsx,RestaurantLayout.jsx,LoadingScreen.jsx, LocationPicker.jsx,StripePaymentForm.jsx,NotificationListener.jsx, DemoTour.jsx
+    │   │   ├── common/        # DemoTour,AdminLayout.jsx, AvatarUpload.jsx,CustomerLayout.jsx,DriverLayout.jsx,ImageLayout.jsx,RestaurantLayout.jsx,LoadingScreen.jsx, LocationPicker.jsx,StripePaymentForm.jsx,NotificationListener.jsx, DemoTour.jsx
     │   │   └── customer/      # CartDrawer.jsx,PaymentSuccess.jsx, ItemCustomizationModal.jsx, ReorderButton.jsx, PriceComparison.jsx
     │   ├── pages/
     │   │   ├── Login.jsx / Register.jsx
