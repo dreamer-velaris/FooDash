@@ -1,10 +1,108 @@
-# FooDash — Full-Stack Food Delivery Platform
+# FooDash 🍔
+
+A full-stack, production-grade food delivery web application modeled after Swiggy/Zomato — built independently from scratch, covering customer ordering, restaurant management, driver dispatch, and platform administration in one cohesive system.
+
+> Built on React 19 + Vite 8 on the frontend and Node.js + Express + PostgreSQL + Socket.io on the backend, with real-time order tracking, an algorithmic driver dispatch engine, Stripe payments, and a zero-dependency interactive demo tour.
+
+---
+
+## Table of Contents
+
+- [Overview](#overview)
+- [Key Features](#key-features)
+- [Tech Stack](#tech-stack)
+- [Project Structure](#project-structure)
+- [Architecture](#architecture)
+- [Getting Started](#getting-started)
+- [Environment Variables](#environment-variables)
+- [Database Schema](#database-schema)
+- [API Reference](#api-reference)
+- [Driver Dispatch Engine](#driver-dispatch-engine)
+- [Real-Time Events (Socket.io)](#real-time-events-socketio)
+- [Demo Tour System](#demo-tour-system)
+- [UI/UX & Design System](#uiux--design-system)
+- [Known Issues Fixed](#known-issues-fixed--changelog)
+- [Deployment](#deployment)
+- [Roadmap](#roadmap)
+
+---
+
+## Overview
+
+FooDash supports **four distinct user roles**, each with its own authenticated portal: **customer**, **restaurant owner**, **delivery agent**, and **admin**. The platform is seeded with **20+ restaurants across 9 Indian cities** with real GPS coordinates, and **22 delivery drivers** (one per city), making it functional as a realistic regional delivery network rather than a single-city demo.
+
+Every layer was built from first principles: database schema, REST API, real-time event bus, a three-stage driver dispatch algorithm, and four frontend portals — no scaffolding or starter templates.
+
+---
+
+## Key Features
+
+### Customer
+- Location-aware restaurant discovery (Haversine-formula radius filtering)
+- Cuisine filters and search
+- Menu browsing with item customization (add-ons/variants via `price_modifier`)
+- Cart with persistence across sessions (Zustand + localStorage)
+- Checkout with Stripe card payments or Cash on Delivery
+- Draggable map pin for precise delivery location (Leaflet + Nominatim reverse geocoding)
+- Live order tracking with an animated, bearing-rotated driver marker on a real road route (Leaflet + OSRM)
+- OTP-based delivery confirmation via email
+- Order history with one-click **reorder**
+- Loyalty points — earn on every order, redeem at checkout
+- Group ordering (multiple contributors to one order)
+- Scheduled pre-orders for a future time slot
+- Mood-based restaurant recommendation engine
+- Restaurant transparency pages (story, sourcing, kitchen photos)
+- Allergen and nutrition info per item
+- Competitor price comparison panel
+- Interactive first-time demo tour walking through the full order flow
+
+### Restaurant Owner
+- Dashboard with revenue, order count, and average order value
+- Live order feed (Kanban-style, real-time via Socket.io)
+- Full menu management — categories, items, images, customization options
+- Multi-restaurant support via `RestaurantContext` with a switcher dropdown
+- Restaurant settings (hours, delivery radius, cuisine tags, cover image)
+
+### Delivery Agent
+- Online/offline availability toggle
+- Active delivery view with route and OTP entry
+- Delivery history
+- Earnings breakdown (daily/weekly/monthly)
+
+### Admin
+- Platform-wide analytics (GMV, user growth, order volume)
+- User management with role control
+- Restaurant approval workflow
+- Platform-wide order oversight
+
+---
 
 ## Tech Stack
-- **Frontend**: React 18, Vite, Tailwind CSS, Zustand, React Query, Socket.io-client, Stripe.js
-- **Backend**: Node.js, Express, Socket.io, Stripe, JWT
-- **Database**: PostgreSQL
-- **Cache/Sessions**: Redis (optional but recommended)
+
+**Frontend**
+| Technology | Purpose |
+|---|---|
+| React 19 | Core UI framework |
+| Vite 8 | Build tool / dev server |
+| Tailwind CSS | Styling, custom brand design system |
+| Zustand | Client state (auth, cart, demo tour) |
+| React Query (TanStack) | Server state, caching, invalidation |
+| React Router v6 | Routing, nested layouts, role guards |
+| Leaflet / React-Leaflet | Maps (location picker, live tracking) |
+| Socket.io Client | Real-time updates |
+| react-hot-toast | Toast notifications |
+
+**Backend**
+| Technology | Purpose |
+|---|---|
+| Node.js + Express | REST API server |
+| PostgreSQL | Relational database |
+| Socket.io | Real-time event bus (room-based) |
+| JWT (jsonwebtoken) | Auth + refresh token rotation |
+| express-validator | Request validation middleware |
+| Multer + Cloudinary | Image upload (local fallback + CDN) |
+| Stripe | Payment processing |
+| OSRM | Real road routing for dispatch & simulation |
 
 ---
 
@@ -14,67 +112,62 @@
 foodash/
 ├── backend/
 │   ├── config/
-│   │   ├── db.js   
-|   |   |--cloudinary.js      # Cloudinary configuration
-|   |   |--seed_additions.js  # Add extra fields to seeded data
-|   |   |--migrate_additions.js # Add extra fields to existing tables
-|   |   |--migrate_simulation.js # Create tables matching simulation config
-│   │   ├── migrate.js        # Run once to create all tables
-│   │   └── seed.js           # Demo data (restaurants, users, menu)
+│   │   ├── db.js                   # PostgreSQL connection pool
+│   │   ├── cloudinary.js           # Cloudinary configuration
+│   │   ├── seed_additions.js       # Extra fields for seeded data
+│   │   ├── migrate_additions.js    # Add fields to existing tables
+│   │   ├── migrate_simulation.js   # Tables for simulation config
+│   │   ├── migrate.js              # Run once to create all tables
+│   │   └── seed.js                 # Demo data (restaurants, users, menu)
 │   ├── controllers/
 │   │   ├── auth.controller.js
 │   │   ├── restaurant.controller.js
 │   │   ├── menu.controller.js
-|   |   |-- menu_extras.controller.js  # New controller for menu item extras
+│   │   ├── menu_extras.controller.js
 │   │   ├── order.controller.js
 │   │   ├── payment.controller.js
 │   │   ├── delivery.controller.js
-|   |   |--simulation.controller.js       # New controller for simulation-specific endpoints
+│   │   ├── simulation.controller.js
 │   │   └── admin.controller.js
+│   ├── services/
+│   │   └── dispatch/                # 6 files — clustering, routing, assignment
 │   ├── middleware/
 │   │   ├── auth.middleware.js       # JWT verify + role guard
 │   │   └── validation.middleware.js # express-validator rules
 │   ├── routes/
-│   │   ├── auth.routes.js
-│   │   ├── user.routes.js
-│   │   ├── restaurant.routes.js
-│   │   ├── menu.routes.js
-|   |   |-- menu_extras.routes.js          # Routes for menu item extras
-│   │   ├── order.routes.js
-|   |   |--simulation.routes.js                   # Routes for simulation-specific endpoints
-│   │   ├── payment.routes.js
-│   │   ├── delivery.routes.js
-│   │   ├── admin.routes.js
-│   │   └── upload.routes.js
+│   │   ├── auth.routes.js / user.routes.js / restaurant.routes.js
+│   │   ├── menu.routes.js / menu_extras.routes.js
+│   │   ├── order.routes.js / payment.routes.js / delivery.routes.js
+│   │   ├── simulation.routes.js / admin.routes.js / upload.routes.js
 │   ├── socket/
-│   │   └── index.js          # Socket.io server + real-time events
+│   │   └── index.js                 # Socket.io server + real-time events
+│   ├── add-drivers.js               # Idempotent driver seed script
 │   ├── .env.example
-|   |-- .env                      # Create this with your config (see .env.example)
 │   ├── package.json
-│   └── server.js             # Express app entry point
+│   └── server.js                    # Express app entry point
 │
 └── frontend/
     ├── src/
-    │   ├── api/index.js       # Axios client + all API calls
+    │   ├── api/index.js             # Axios client + all API calls
     │   ├── store/
-    │   │   ├── authStore.js   # Zustand auth state
-    |   |   |--demoTourStore.js  # Zustand demo tour state
-    │   │   └── cartStore.js   # Zustand cart (persisted)
+    │   │   ├── authStore.js         # Zustand auth state
+    │   │   ├── cartStore.js         # Zustand cart (persisted)
+    │   │   └── demoTourStore.js     # Zustand demo tour state
     │   ├── hooks/
-    |   |   ├── useUserLocation.js  # Get user location with Geolocation API
-    │   │   └── useSocket.js   # Global socket.io hook
+    │   │   ├── useUserLocation.js   # Geolocation API wrapper
+    │   │   └── useSocket.js         # Global socket.io hook
     │   ├── components/
-    │   │   ├── common/        # DemoTour,AdminLayout.jsx, AvatarUpload.jsx,CustomerLayout.jsx,DriverLayout.jsx,ImageLayout.jsx,RestaurantLayout.jsx,LoadingScreen.jsx, LocationPicker.jsx,StripePaymentForm.jsx,NotificationListener.jsx, DemoTour.jsx
-    │   │   └── customer/      # CartDrawer.jsx,PaymentSuccess.jsx, ItemCustomizationModal.jsx, ReorderButton.jsx, PriceComparison.jsx
+    │   │   ├── common/               # Layouts, DemoTour, NotificationListener, etc.
+    │   │   └── customer/              # CartDrawer, ItemCustomizationModal, etc.
     │   ├── pages/
     │   │   ├── Login.jsx / Register.jsx
-    │   │   ├── customer/      # Home, RestaurantList, RestaurantDetail, Checkout, OrderTracking, OrderHistory, Profile, PaymentSuccess.jsx, LoyaltyPage.jsx
-    │   │   ├── restaurant/    # Dashboard, Orders, MenuManagement, Settings,CreateRestaurant.jsx,MenuItemOptions.jsx
-    │   │   ├── driver/        # DriverDashboard, DriverDeliveries, DriverEarnings
-    │   │   └── admin/         # Dashboard, Users, Restaurants, Orders
-    │   ├── App.jsx            # Routes + role guards
+    │   │   ├── customer/    # Home, RestaurantList/Detail, Checkout, OrderTracking, etc.
+    │   │   ├── restaurant/  # Dashboard, Orders, MenuManagement, Settings, CreateRestaurant
+    │   │   ├── driver/      # DriverDashboard, DriverDeliveries, DriverEarnings
+    │   │   └── admin/       # Dashboard, Users, Restaurants, Orders
+    │   ├── App.jsx           # Routes + role guards
     │   ├── main.jsx
-    │   └── index.css          # Tailwind + custom classes
+    │   └── index.css         # Tailwind + custom component classes
     ├── .env.example
     ├── vite.config.js
     ├── tailwind.config.js
@@ -83,230 +176,405 @@ foodash/
 
 ---
 
-## Prerequisites
+## Architecture
 
-Install these before starting:
+FooDash follows a three-tier architecture (presentation → application → data) with a parallel real-time event layer.
 
-| Tool | Version | Download |
-|------|---------|----------|
-| Node.js | 18+ | https://nodejs.org |
-| PostgreSQL | 14+ | https://postgresql.org/download |
-| Redis | 7+ (optional) | https://redis.io/download |
-| Git | any | https://git-scm.com |
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                        CLIENT TIER                                │
+│  React 19 SPA (Vite 8)                                            │
+│  [Customer Portal] [Restaurant Portal] [Driver Portal] [Admin]    │
+│  Zustand (auth, cart, demoTour) + React Query (server state)      │
+│  Socket.io Client  ◄──────────────────────────────────────────    │
+└──────────────────────────┬──────────────────────────────────────┘
+                            │ HTTP/REST + WebSocket
+┌──────────────────────────▼──────────────────────────────────────┐
+│                     APPLICATION TIER                              │
+│  Node.js + Express                                                │
+│  Middleware: JWT Auth │ Role Guard │ Validation                   │
+│  Controllers: Auth, Restaurant, Menu, Order, Payment, Delivery     │
+│  Dispatch Engine (6 service files)  │  Socket.io Server (rooms)    │
+│  External Services: Stripe │ Cloudinary │ OSRM                    │
+└──────────────────────────┬──────────────────────────────────────┘
+                            │ pg connection pool
+┌──────────────────────────▼──────────────────────────────────────┐
+│                        DATA TIER                                  │
+│  PostgreSQL                                                       │
+│  users │ restaurants │ menu_categories │ menu_items                │
+│  orders │ order_items │ order_status_history                       │
+│  delivery_agents │ loyalty_transactions │ customisation_options    │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### State Management (Frontend)
+
+| Layer | Tool | Responsibility |
+|---|---|---|
+| Client state | Zustand | Auth session, cart contents, demo tour progress |
+| Server state | React Query | Restaurant lists, orders, menu items — cached + invalidated |
+| Persistence | localStorage | Cart, active restaurant selection, demo-tour completion flag |
+
+### Routing Structure
+
+```
+/                      → CustomerLayout → Home
+/restaurants           → CustomerLayout → RestaurantList
+/restaurants/:id       → CustomerLayout → RestaurantDetail
+/checkout              → CustomerLayout (customer only) → Checkout
+/orders/:id            → CustomerLayout (customer only) → OrderTracking
+/loyalty               → CustomerLayout (customer only) → LoyaltyPage
+/restaurant/dashboard  → RestaurantLayout (restaurant_owner only)
+/driver/dashboard      → DriverLayout (delivery_agent only)
+/admin/dashboard       → AdminLayout (admin only)
+```
+
+### Request Lifecycle (Backend)
+
+```
+Incoming HTTP Request
+  → Express Router
+  → auth.middleware.js        (verifyToken → attaches req.user)
+  → validation.middleware.js  (express-validator rules per route)
+  → Controller function       (business logic + DB query)
+  → PostgreSQL (via pg pool)
+  → JSON Response
+```
 
 ---
 
-## Step-by-Step Setup
+## Getting Started
 
-### Step 1 — PostgreSQL Setup
+### Prerequisites
+- Node.js 18+
+- PostgreSQL 14+
+- npm
 
-```bash
-# Start PostgreSQL, then open psql
-psql -U postgres
-
-# Create the database
-CREATE DATABASE foodash;
-
-# Exit psql
-\q
-```
-
-### Step 2 — Backend Setup
+### Backend Setup
 
 ```bash
-cd foodash/backend
-
-# Install dependencies
+cd backend
 npm install
-
-# Copy and fill in environment variables
-cp .env.example .env
+cp .env.example .env        # fill in your DB, JWT, Stripe, Cloudinary, email config
+node config/migrate.js      # create all tables
+node config/seed.js         # seed restaurants, users, menus (20+ restaurants, 9 cities)
+node add-drivers.js         # seed 22 drivers, one per city (idempotent — safe to re-run)
+npm run dev                 # start the Express server (port 5000)
 ```
 
-Edit `.env` with your values:
+### Frontend Setup
 
-```env
+```bash
+cd frontend
+npm install
+cp .env.example .env        # set VITE_API_URL and VITE_STRIPE_PUBLIC_KEY
+npm run dev                 # start the Vite dev server (port 5173)
+```
+
+### Windows / PowerShell Notes
+This project was primarily developed on Windows. If you're on PowerShell:
+- Use `.\start.bat` instead of `./start.sh` for any startup scripts
+- Use `Remove-Item -Recurse -Force` instead of `rm -rf` for cleanup
+
+---
+
+## Environment Variables
+
+**`backend/.env`**
+```
 PORT=5000
-NODE_ENV=development
+DB_HOST=
+DB_PORT=
+DB_NAME=
+DB_USER=
+DB_PASSWORD=
 
-DB_HOST=localhost
-DB_PORT=5432
-DB_NAME=foodash
-DB_USER=postgres
-DB_PASSWORD=your_postgres_password
+JWT_SECRET=
+JWT_REFRESH_SECRET=
+JWT_EXPIRES_IN=
 
-JWT_SECRET=change_this_to_a_long_random_string
-JWT_REFRESH_SECRET=another_long_random_string
+CLOUDINARY_CLOUD_NAME=
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
 
-STRIPE_SECRET_KEY=sk_test_xxxxx          # from stripe.com/dashboard
-STRIPE_WEBHOOK_SECRET=whsec_xxxxx        # from Stripe CLI (step 5)
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=
+
+EMAIL_HOST=
+EMAIL_PORT=
+EMAIL_USER=
+EMAIL_PASS=
 
 FRONTEND_URL=http://localhost:5173
 ```
 
-```bash
-# Run database migrations (creates all tables)
-node config/migrate.js
-
-# Seed demo data (restaurants, users, menu items)
-node config/seed.js
-
-# Start backend in dev mode
-npm run dev
-# → Server running on http://localhost:5000
+**`frontend/.env`**
 ```
-
-### Step 3 — Frontend Setup
-
-```bash
-cd foodash/frontend
-
-# Install dependencies
-npm install
-
-# Copy env file
-cp .env.example .env
+VITE_API_URL=http://localhost:5000/api
+VITE_STRIPE_PUBLIC_KEY=pk_test_...
 ```
-
-Edit `frontend/.env`:
-
-```env
-VITE_STRIPE_PUBLISHABLE_KEY=pk_test_xxxxx   # from stripe.com/dashboard
-```
-
-```bash
-# Start frontend dev server
-npm run dev
-# → App running on http://localhost:5173
-```
-
-### Step 4 — Stripe Setup (for payments)
-
-1. Create a free account at **https://stripe.com**
-2. In Dashboard → Developers → API Keys: copy your **test** keys
-3. Put `sk_test_...` in backend `.env` as `STRIPE_SECRET_KEY`
-4. Put `pk_test_...` in frontend `.env` as `VITE_STRIPE_PUBLISHABLE_KEY`
-
-**For Stripe webhooks in development:**
-
-```bash
-# Install Stripe CLI: https://stripe.com/docs/stripe-cli
-brew install stripe/stripe-cli/stripe     # macOS
-# or download from https://github.com/stripe/stripe-cli/releases
-
-# Login
-stripe login
-
-# Forward webhooks to local server
-stripe listen --forward-to localhost:5000/api/payments/webhook
-
-# Copy the webhook signing secret it prints → paste into .env as STRIPE_WEBHOOK_SECRET
-```
-
-**Test card numbers:**
-- ✅ Success: `4242 4242 4242 4242` | Any future date | Any 3-digit CVC
-- ❌ Decline: `4000 0000 0000 0002`
-
-### Step 5 — Access the App
-
-Open **http://localhost:5173** and use these demo accounts:
-
-| Role | Email | Password |
-|------|-------|----------|
-| Customer | customer@foodash.com | password123 |
-| Restaurant | restaurant@foodash.com | password123 |
-| Driver | driver@foodash.com | password123 |
-| Admin | admin@foodash.com | password123 |
 
 ---
 
-## User Flows
+## Database Schema
 
-### Customer
-1. Browse restaurants → open a restaurant → add items to cart
-2. Go to checkout → enter address → pay with card
-3. Track order in real time at `/orders/:id`
+| Table | Primary Key | Key Columns | Relationships |
+|---|---|---|---|
+| `users` | `user_id` | `email`, `role`, `has_completed_tour`, `loyalty_points` | — |
+| `restaurants` | `restaurant_id` | `owner_id` (FK), `latitude`, `longitude`, `cuisine_type`, `is_active` | → users |
+| `menu_categories` | `category_id` | `restaurant_id` (FK), `name`, `display_order` | → restaurants |
+| `menu_items` | `item_id` | `category_id` (FK), `price`, `is_available`, `image_url` | → menu_categories |
+| `customisation_options` | `option_id` | `item_id` (FK), `name`, `price_modifier` | → menu_items |
+| `orders` | `order_id` | `customer_id`, `restaurant_id`, `agent_id` (FKs), `total_amount`, `status` | → users, restaurants, delivery_agents |
+| `order_items` | `order_item_id` | `order_id` (FK), `item_id` (FK), `quantity`, `unit_price` | → orders, menu_items |
+| `order_status_history` | `history_id` | `order_id` (FK), `status`, `changed_at`, `changed_by` | → orders, users |
+| `delivery_agents` | `delivery_agent_id` | `user_id` (FK), `current_latitude`, `current_longitude`, `vehicle_type`, `is_available` | → users |
+| `loyalty_transactions` | `transaction_id` | `user_id` (FK), `order_id` (FK), `points`, `type` (earn/redeem) | → users, orders |
 
-### Restaurant Owner
-1. Login → `/restaurant/dashboard` — see incoming orders
-2. `/restaurant/orders` — confirm → prepare → mark ready
-3. `/restaurant/menu` — add/edit/toggle menu items
-4. `/restaurant/settings` — update hours, delivery fee, toggle open/closed
-
-### Delivery Agent
-1. Login → `/driver/dashboard` → go **Online**
-2. Available orders appear — click **Accept**
-3. `/driver/deliveries` — update status: Pickup → Delivering → Delivered
-
-### Admin
-1. `/admin/dashboard` — revenue charts, live stats
-2. `/admin/users` — ban/unban users
-3. `/admin/restaurants` — activate/deactivate restaurants
-4. `/admin/orders` — view all platform orders
+**Order status pipeline:** `pending → confirmed → preparing → ready_for_pickup → picked_up → out_for_delivery → delivered` (or `cancelled` at any point before pickup).
 
 ---
 
-## API Endpoints Summary
+## API Reference
 
-```
-Auth       POST   /api/auth/register|login|refresh|logout
-           GET    /api/auth/me
+All endpoints are prefixed with `/api`. Protected endpoints require `Authorization: Bearer <accessToken>`.
 
-Users      GET    /api/users/profile
-           PUT    /api/users/profile|password
-           POST   /api/users/addresses
-           GET    /api/users/notifications
+### Auth — `/api/auth`
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| POST | `/auth/register` | Public | Register new user |
+| POST | `/auth/login` | Public | Login, returns access + refresh tokens |
+| POST | `/auth/logout` | Bearer | Invalidate refresh token |
+| POST | `/auth/refresh` | Refresh token | Issue new access token |
+| GET | `/auth/me` | Bearer | Get current user |
+| POST | `/auth/verify-email` | Public | Verify email with token |
 
-Restaurants GET   /api/restaurants?search=&city=&cuisine=&sort=
-            GET   /api/restaurants/:id
-            POST  /api/restaurants
-            PUT   /api/restaurants/:id
-            GET   /api/restaurants/owner/me
-            GET   /api/restaurants/:id/orders
+### Users — `/api/user`
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| GET | `/user/profile` | Bearer | Get profile |
+| PUT | `/user/profile` | Bearer | Update profile |
+| PUT | `/user/password` | Bearer | Change password |
+| POST | `/user/avatar` | Bearer | Upload avatar |
 
-Menu       GET    /api/menu/:restaurantId/items
-           POST   /api/menu/:restaurantId/items
-           PUT    /api/menu/items/:id
-           DELETE /api/menu/items/:id
+### Restaurants — `/api/restaurants`
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| GET | `/restaurants` | Public | List with radius/cuisine/search filters |
+| GET | `/restaurants/:id` | Public | Detail with full menu |
+| POST | `/restaurants` | restaurant_owner | Create |
+| PUT | `/restaurants/:id` | restaurant_owner | Update |
+| DELETE | `/restaurants/:id` | restaurant_owner | Delete |
+| GET | `/restaurants/:id/analytics` | restaurant_owner | Revenue, orders, avg order value |
+| GET | `/restaurants/nearby` | Public | Haversine-filtered list |
 
-Orders     POST   /api/orders
-           GET    /api/orders/my
-           GET    /api/orders/:id
-           PATCH  /api/orders/:id/status
+### Menu — `/api/menu` & `/api/menu-extras`
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| GET | `/menu/:restaurantId/categories` | Public | List categories |
+| POST | `/menu/:restaurantId/categories` | restaurant_owner | Create (ownership-checked) |
+| GET | `/menu/:restaurantId/items` | Public | List items |
+| POST | `/menu/:restaurantId/items` | restaurant_owner | Create item |
+| PUT | `/menu/items/:id` | restaurant_owner | Update item |
+| DELETE | `/menu/items/:id` | restaurant_owner | Delete (ownership-checked) |
+| GET | `/menu-extras/:itemId` | Public | Get customisation options |
+| POST | `/menu-extras/:itemId` | restaurant_owner | Add option (`price_modifier`) |
 
-Payments   POST   /api/payments/create-intent
-           POST   /api/payments/webhook
-           POST   /api/payments/refund
+### Orders — `/api/orders`
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| POST | `/orders` | customer | Place order |
+| GET | `/orders` | customer | Order history |
+| GET | `/orders/:id` | customer/owner/agent | Detail + status history |
+| PUT | `/orders/:id/status` | owner/agent | Advance status |
+| POST | `/orders/:id/cancel` | customer | Cancel (pending/confirmed only) |
+| POST | `/orders/:id/reorder` | customer | Clone past order into cart |
+| POST | `/orders/:id/confirm-otp` | delivery_agent | Confirm delivery via OTP |
 
-Delivery   GET    /api/delivery/available-orders
-           POST   /api/delivery/orders/:id/accept
-           PATCH  /api/delivery/location|status
-           GET    /api/delivery/stats
+### Payments — `/api/payments`
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| POST | `/payments/create-intent` | customer | Create Stripe PaymentIntent |
+| POST | `/payments/webhook` | Stripe signature | Handle payment events |
+| GET | `/payments/:orderId` | customer | Payment status |
 
-Admin      GET    /api/admin/dashboard|users|restaurants|orders
-           PATCH  /api/admin/users/:id|restaurants/:id
-           POST   /api/admin/coupons
-```
+### Delivery — `/api/delivery`
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| PUT | `/delivery/location` | delivery_agent | Update GPS (emits via socket) |
+| PUT | `/delivery/availability` | delivery_agent | Toggle on/off duty |
+| GET | `/delivery/active` | delivery_agent | Active assignment |
+| GET | `/delivery/earnings` | delivery_agent | Earnings summary |
 
-## Socket.io Events
+### Loyalty — `/api/loyalty`
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| GET | `/loyalty/balance` | customer | Points balance |
+| GET | `/loyalty/history` | customer | Earn/redeem history |
+| POST | `/loyalty/redeem` | customer | Redeem at checkout |
 
-| Event | Direction | Description |
-|-------|-----------|-------------|
-| `track_order` | Client → Server | Subscribe to order updates |
-| `order_status_update` | Server → Client | Order status changed |
-| `agent_location_update` | Server → Client | Driver GPS update |
-| `new_paid_order` | Server → Restaurant | New order received |
-| `new_delivery` | Server → Agent | New delivery assignment |
-| `notification` | Server → Client | Push notification |
+### Admin — `/api/admin`
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| GET | `/admin/users` | admin | List users |
+| PUT | `/admin/restaurants/:id/approve` | admin | Approve listing |
+| GET | `/admin/orders` | admin | Platform-wide orders |
+| GET | `/admin/analytics` | admin | Revenue, GMV, growth |
+
+### Simulation & Upload
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| POST | `/simulation/start/:orderId` | restaurant_owner | Start delivery simulation |
+| GET | `/simulation/status/:orderId` | customer | Get simulation state |
+| POST | `/upload/image` | Bearer | Generic upload → Cloudinary/local |
 
 ---
 
-## Production Deployment Notes
+## Driver Dispatch Engine
 
-- Set `NODE_ENV=production` in backend `.env`
-- Use a managed PostgreSQL service (Railway, Neon, RDS, Supabase)
-- Use Redis Cloud or Upstash for sessions
-- Deploy backend to Railway / Render / Fly.io
-- Deploy frontend to Vercel / Netlify — set `VITE_STRIPE_PUBLISHABLE_KEY`
-- Update `FRONTEND_URL` in backend `.env` to production domain
-- Set up real Stripe webhook endpoint in Stripe Dashboard (not CLI)
+Located in `backend/services/dispatch/` across **6 service files**, implementing a three-stage pipeline:
+
+```
+Stage 1: Order Clustering
+  → Groups nearby pending orders a single driver can handle together
+
+Stage 2: Route Optimisation
+  → Calls OSRM for real road routes: pickup → dropoff(s)
+  → Vehicle-type speed table:
+        motorcycle: 35 km/h urban average
+        bicycle:    18 km/h urban average
+        car:        28 km/h urban average
+
+Stage 3: Driver Assignment
+  → Batch ≤ 5 orders: exhaustive backtracking (minimum total distance)
+  → Batch  > 5 orders: greedy nearest-neighbour fallback
+  → Checks delivery_agents.is_available and current_latitude/current_longitude
+```
+
+---
+
+## Real-Time Events (Socket.io)
+
+Every order gets its own room: `order:${orderId}`. Customer, restaurant, and driver all join independently — there are no global broadcasts, so one customer's session can never see another's order events.
+
+```js
+socket.join(`order:${orderId}`)         // customer, restaurant, driver all join
+io.to(`order:${orderId}`).emit(...)     // status update → that room only
+io.to(`driver:${driverId}`).emit(...)   // dispatch assignment → driver room only
+```
+
+---
+
+## Demo Tour System
+
+A **zero-dependency, React 19-compatible** interactive walkthrough (`components/common/DemoTour.jsx`), built after `react-joyride` proved incompatible with React 19 + Vite 8's strict module resolution.
+
+- **Spotlight overlay:** four positioned `<div>` strips frame the highlighted element; the center is real empty DOM, so clicks reach the actual page element with no JS workaround needed
+- **Target tracking:** polls `getBoundingClientRect()` every 150ms to catch elements that mount asynchronously (e.g. restaurant cards after an API call)
+- **Global step counter:** "Step 3 of 9" spans all tour groups, with a progress bar
+- **Gate-based progression:** e.g. the `detail-add` group only advances once the user actually adds an item to the cart, verified via a Zustand store subscription
+- **Route-aware:** automatically advances groups when the URL matches the next group's route test
+- Triggerable manually via `window.startFooDashDemoOnDemand()`
+
+Tour groups: `home` → `detail-add` → `detail-cart` → `checkout`, covering the full order-placing flow end to end.
+
+---
+
+## UI/UX & Design System
+
+**Brand colour scale (orange)**
+
+| Token | Hex | Usage |
+|---|---|---|
+| `brand-50` | `#fff7ed` | Hover backgrounds, ghost button fills |
+| `brand-300` | `#fdba74` | Progress bars, secondary indicators |
+| `brand-500` | `#f97316` | Primary buttons, links, active states |
+| `brand-600` | `#ea580c` | Button hover state |
+| `brand-800` | `#9a3412` | Dark text on light orange backgrounds |
+
+**Typography:** Inter (system-ui fallback)
+
+**Component classes** (Tailwind `@layer components`): `.btn-primary`, `.btn-secondary`, `.btn-ghost`, `.card`, `.input`, `.badge`, `.status-*` (8 order-status colors), `.skeleton` (shimmer loading state)
+
+**Key interactive components:**
+- `CartDrawer` — slide-in cart with live Zustand sync
+- `ItemCustomizationModal` — dynamic option groups with `price_modifier` price accumulation
+- `LocationPicker` — draggable Leaflet pin + Nominatim reverse geocoding
+- Order tracking map — Leaflet + OSRM with bearing-rotated marker animation
+- `PriceComparison` — cross-platform pricing panel
+- `ReorderButton` — clones a past order into the cart in one click
+
+Responsive throughout via Tailwind's `sm:`/`md:`/`lg:` prefixes; maps are height-constrained to avoid unbounded growth on mobile.
+
+---
+
+## Known Issues Fixed — Changelog
+
+| Issue | Severity | Fix |
+|---|---|---|
+| **IDOR in menu controller** — `deleteMenuItem`/`createCategory` had no ownership checks; any restaurant owner could delete another restaurant's menu items | Critical | Added ownership verification (`owner_id` match) before every destructive/write operation |
+| **ResizeObserver feedback loop** on the order tracking map froze the browser tab | Critical | Debounced resize handler; added dimension-comparison guard before calling Leaflet's `invalidateSize()` |
+| **Loyalty points not debiting** — UI showed deduction but DB balance never changed | High | Added the actual `UPDATE users SET loyalty_points = ...` + transaction log insert that was missing from the redeem handler |
+| **`price_modifier` field mismatch** — frontend read `priceModifier` (camelCase), backend returns `price_modifier` (snake_case); all customisation upcharges computed as ₹0 | Medium | Standardised frontend field access to match the DB column name |
+| **`react-joyride` incompatible with React 19** — build failures and reconciler errors under Vite 8's strict resolution | Medium | Replaced entirely with a custom, zero-dependency `getBoundingClientRect()`-based spotlight tour engine |
+| **Duplicate order validation false positives** — blocked legitimate repeat orders from the same restaurant in one session | Low | Tightened duplicate check to also compare `created_at` within a 60-second window |
+| **Cuisine filter exact-match bug** — `WHERE cuisine_type = $1` returned zero results for case/partial mismatches | Low | Changed to `WHERE cuisine_type ILIKE $1` with wildcard binding |
+| **Seed script `ON CONFLICT` syntax errors** | Low | Fixed conflict target columns; made driver seeding idempotent |
+| **Missing migration columns for driver login** | Low | Added missing columns via `migrate_additions.js` |
+
+---
+
+## Deployment
+
+### Recommended Production Path
+
+| Component | Service | Notes |
+|---|---|---|
+| Frontend | Vercel / Netlify | Static `vite build`; env vars in dashboard |
+| Backend API | Railway / Render / EC2 | `NODE_ENV=production`; PM2 for process management |
+| PostgreSQL | Railway Postgres / AWS RDS | Managed service |
+| WebSockets | Same server as API | Sticky sessions if behind a load balancer |
+| Images | Cloudinary CDN | Remove local Multer fallback path in production |
+| Routing (OSRM) | Self-hosted | The public OSRM demo server is rate-limited — **not** for production use |
+| Payments | Stripe live mode | Swap test keys; verify webhook endpoint in Stripe dashboard |
+
+> ⚠️ **Note:** the dispatch engine and delivery simulation currently call the OSRM **public demo server**, which has no SLA and is rate-limited. Self-host OSRM with an India OpenStreetMap extract (or switch to Google Maps Routes / Mapbox Directions API) before going to production.
+
+### Live Application
+`[ TO BE ADDED ]`
+
+### GitHub Repository
+`[ TO BE ADDED ]`
+
+---
+
+## Roadmap
+
+**Short term**
+- [ ] Add Vitest + Supertest test suite (dispatch engine, auth/ownership-critical endpoints)
+- [ ] GitHub Actions CI/CD pipeline (lint → test → deploy)
+- [ ] Self-host OSRM with an India extract
+- [ ] Redis caching for `/restaurants/nearby`
+- [ ] Sentry error tracking (frontend + backend)
+
+**Medium term**
+- [ ] React Native + Expo mobile app sharing the existing API
+- [ ] UPI and wallet payments via Stripe Payment Element
+- [ ] Restaurant analytics — order heatmaps, peak-time prediction
+- [ ] Web Push notifications
+- [ ] A/B testing harness for homepage ranking
+
+**Long term**
+- [ ] Decompose backend into microservices over a message queue
+- [ ] Real-time GPS tracking via native mobile location ingestion
+- [ ] ML-based mood-matcher recommendation engine (collaborative filtering)
+- [ ] Multi-city surge pricing
+- [ ] PCI-DSS compliance review ahead of live Stripe keys
+
+---
+
+## Author
+
+**Manasvi Dev Kashyap**
+
+Built independently, end-to-end — schema design, API, real-time engine, dispatch algorithm, four frontend portals, maps, payments, image pipeline, security audit, and deployment configuration.
